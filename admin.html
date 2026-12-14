@@ -5,36 +5,39 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#101f3a">
-<title>HOFFEN | دخول الإدارة</title>
+<title>HOFFEN | لوحة الإدارة</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#101f3a;--ink:#16213a;--mute:#5b667a;--paper:#f4f6f9;--line:#d9dee7;--accent:#1f7a6d;--err:#b3261e}
 *{box-sizing:border-box}
 body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:var(--paper);color:var(--ink);min-height:100vh}
-.wrap{max-width:860px;margin:0 auto;padding:24px 16px}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px}
 .brand{font-weight:700;font-size:1.4rem;letter-spacing:.12em;color:var(--navy);margin-bottom:20px}
-.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px;margin-bottom:16px}
 #login{max-width:380px;margin:12vh auto 0}
-h1{font-size:1.25rem;margin:0 0 4px}
-p.sub{margin:0 0 18px;color:var(--mute);font-size:.95rem}
+h1{font-size:1.25rem;margin:0 0 4px}h2{font-size:1.05rem;margin:0 0 12px}
 label{display:block;font-size:.9rem;margin:12px 0 4px}
-input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;direction:ltr;text-align:left}
-input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:8px;padding:11px 16px}
-.primary{width:100%;margin-top:18px;background:var(--navy);color:#fff}
-.primary:disabled{opacity:.6;cursor:wait}
-.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
-#msg{min-height:1.4em;margin-top:12px;color:var(--err);font-size:.9rem}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+input.ltr{direction:ltr;text-align:left}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:8px;padding:10px 16px;background:var(--navy);color:#fff}
+button:disabled{opacity:.6;cursor:wait}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+button.full{width:100%;margin-top:16px}
+.msg{min-height:1.4em;margin-top:10px;font-size:.9rem;color:var(--err)}.msg.ok{color:var(--accent)}
 #panel{display:none}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
 .bar span{color:var(--mute);font-size:.9rem;direction:ltr}
-.tablewrap{overflow-x:auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+.tw{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:.95rem}
-th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--line)}
-td.ph{direction:ltr;text-align:right}
-.empty{color:var(--mute);padding:18px 0}
-.note{margin-top:16px;color:var(--mute);font-size:.9rem}
+th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+td.ph{direction:ltr}
+.pass{display:none;margin-top:12px;padding:12px;border:1px dashed var(--accent);border-radius:8px;background:#f1faf8}
+.pass b{direction:ltr;unicode-bidi:embed;font-size:1.15rem;user-select:all}
+.empty{color:var(--mute);padding:12px 0}
 </style>
 </head>
 <body>
@@ -43,96 +46,138 @@ td.ph{direction:ltr;text-align:right}
 
   <section id="login" class="card">
     <h1>دخول فريق الإدارة</h1>
-    <p class="sub">استخدم البريد وكلمة المرور الخاصة بحسابك.</p>
     <form id="form">
       <label for="email">البريد الإلكتروني</label>
-      <input id="email" type="email" autocomplete="username" required>
+      <input class="ltr" id="email" type="email" autocomplete="username" required>
       <label for="pass">كلمة المرور</label>
-      <input id="pass" type="password" autocomplete="current-password" required>
-      <button class="primary" id="go" type="submit">تسجيل الدخول</button>
-      <div id="msg" role="alert"></div>
+      <input class="ltr" id="pass" type="password" autocomplete="current-password" required>
+      <button class="full" id="go" type="submit">تسجيل الدخول</button>
+      <div class="msg" id="msg" role="alert"></div>
     </form>
   </section>
 
   <section id="panel">
     <div class="bar">
-      <h1>العملاء</h1>
-      <div style="display:flex;gap:10px;align-items:center">
-        <span id="who"></span>
-        <button class="ghost" id="out" type="button">تسجيل الخروج</button>
+      <h1>لوحة الإدارة</h1>
+      <div style="display:flex;gap:10px;align-items:center"><span id="who"></span><button class="ghost" id="out" type="button">تسجيل الخروج</button></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>إضافة عميل</h2>
+        <form id="addf">
+          <label for="cn">الاسم</label><input id="cn" required maxlength="120">
+          <label for="cp">رقم الموبايل</label><input class="ltr" id="cp" type="tel" placeholder="01XXXXXXXXX" required>
+          <button class="full" type="submit">إضافة وتوليد كلمة مرور</button>
+        </form>
+        <div class="pass" id="pbox">كلمة مرور <span id="pfor"></span>: <b id="pval"></b><br><small>تظهر مرة واحدة فقط. ابعتها للعميل الآن.</small></div>
+        <div class="msg" id="m1" role="alert"></div>
+      </div>
+
+      <div class="card">
+        <h2>رفع تقرير</h2>
+        <form id="upf">
+          <label for="uc">العميل</label><select id="uc" required></select>
+          <label for="ut">عنوان التقرير</label><input id="ut" required maxlength="150" placeholder="مثال: تقييم الحركة - ديسمبر 2026">
+          <label for="uf">ملف PDF</label><input id="uf" type="file" accept="application/pdf" required>
+          <button class="full" id="ub" type="submit">رفع التقرير</button>
+        </form>
+        <div class="msg" id="m2" role="alert"></div>
       </div>
     </div>
+
     <div class="card">
-      <div class="tablewrap">
-        <table>
-          <thead><tr><th>الاسم</th><th>رقم الهاتف</th><th>الحالة</th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-      <div class="empty" id="empty" hidden>لا يوجد عملاء بعد.</div>
+      <h2>العملاء</h2>
+      <div class="tw"><table>
+        <thead><tr><th>الاسم</th><th>رقم الهاتف</th><th>الحالة</th><th>التقارير</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <div class="empty" id="empty" hidden>لا يوجد عملاء بعد. أضف أول عميل من النموذج أعلاه.</div>
+      <div class="msg" id="m3" role="alert"></div>
     </div>
-    <p class="note">إضافة عميل وإعادة تعيين كلمة المرور ستُضاف في الخطوة التالية.</p>
   </section>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-const SUPABASE_URL = 'https://zxlbmffmnxesbyjfcvho.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_8Jtpg4QoWrByHWjjBg1pjg_9YpQYhjU';
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
+const db = supabase.createClient('https://zxlbmffmnxesbyjfcvho.supabase.co','sb_publishable_8Jtpg4QoWrByHWjjBg1pjg_9YpQYhjU');
 const $ = id => document.getElementById(id);
-const msg = t => { $('msg').textContent = t || ''; };
+const say = (id, t, ok) => { const e = $(id); e.textContent = t || ''; e.className = 'msg' + (ok ? ' ok' : ''); };
+let token = '';
 
-async function isAdmin(userId){
-  const { data, error } = await db.from('hoffen_admins')
-    .select('user_id').eq('user_id', userId).eq('is_active', true).maybeSingle();
+async function isAdmin(id){
+  const { data, error } = await db.from('hoffen_admins').select('user_id').eq('user_id', id).eq('is_active', true).maybeSingle();
   return !error && !!data;
 }
+async function api(body){
+  const r = await fetch('/api/clients', { method:'POST', headers:{ 'content-type':'application/json', authorization:'Bearer ' + token }, body: JSON.stringify(body) });
+  return { ok: r.ok, data: await r.json().catch(() => ({})) };
+}
+function showPass(label, pass){ $('pfor').textContent = label; $('pval').textContent = pass; $('pbox').style.display = 'block'; }
 
-async function showPanel(user){
-  $('login').style.display = 'none';
-  $('panel').style.display = 'block';
-  $('who').textContent = user.email;
-  const { data, error } = await db.from('customer_profiles')
-    .select('full_name,phone_e164,account_status').order('created_at',{ascending:false});
-  const body = $('rows'); body.innerHTML = '';
-  if (error || !data || !data.length){ $('empty').hidden = false; return; }
-  $('empty').hidden = true;
-  for (const c of data){
+async function load(){
+  const [{ data: cs, error }, { data: rs }] = await Promise.all([
+    db.from('customer_profiles').select('user_id,full_name,phone_e164,account_status').order('created_at', { ascending:false }),
+    db.from('reports').select('customer_id')
+  ]);
+  const body = $('rows'); body.innerHTML = ''; $('uc').innerHTML = '';
+  if (error){ say('m3','تعذر تحميل العملاء.'); return; }
+  $('empty').hidden = !!cs.length;
+  const count = {}; (rs || []).forEach(r => count[r.customer_id] = (count[r.customer_id] || 0) + 1);
+  for (const c of cs){
+    const o = document.createElement('option'); o.value = c.user_id; o.textContent = c.full_name + ' - ' + c.phone_e164; $('uc').appendChild(o);
     const tr = document.createElement('tr');
-    for (const [v, cls] of [[c.full_name,''],[c.phone_e164,'ph'],[c.account_status,'']]){
-      const td = document.createElement('td');
-      td.textContent = v ?? ''; if (cls) td.className = cls;
-      tr.appendChild(td);
-    }
-    body.appendChild(tr);
+    [[c.full_name,''],[c.phone_e164,'ph'],[c.account_status === 'active' ? 'نشط' : 'موقوف',''],[count[c.user_id] || 0,'']].forEach(([v, cl]) => {
+      const td = document.createElement('td'); td.textContent = v; if (cl) td.className = cl; tr.appendChild(td);
+    });
+    const td = document.createElement('td'), b = document.createElement('button');
+    b.className = 'ghost'; b.textContent = 'كلمة مرور جديدة';
+    b.onclick = async () => {
+      if (!confirm('توليد كلمة مرور جديدة لـ ' + c.full_name + '؟ الكلمة القديمة هتتلغي.')) return;
+      const r = await api({ action:'reset', user_id:c.user_id });
+      r.ok ? (say('m3',''), showPass(c.full_name, r.data.password), scrollTo(0,0)) : say('m3','تعذر تغيير كلمة المرور.');
+    };
+    td.appendChild(b); tr.appendChild(td); body.appendChild(tr);
   }
 }
 
 async function enter(session){
   if (!session) return;
-  if (!(await isAdmin(session.user.id))){
-    await db.auth.signOut();
-    msg('هذا الحساب غير معتمد كمدير في HOFFEN.');
-    return;
-  }
-  await showPanel(session.user);
+  if (!(await isAdmin(session.user.id))){ await db.auth.signOut(); say('msg','هذا الحساب غير معتمد كمدير في HOFFEN.'); return; }
+  token = session.access_token;
+  $('login').style.display = 'none'; $('panel').style.display = 'block'; $('who').textContent = session.user.email;
+  await load();
 }
 
 $('form').addEventListener('submit', async e => {
-  e.preventDefault(); msg(''); $('go').disabled = true;
-  const { data, error } = await db.auth.signInWithPassword({
-    email: $('email').value.trim(), password: $('pass').value
-  });
+  e.preventDefault(); say('msg',''); $('go').disabled = true;
+  const { data, error } = await db.auth.signInWithPassword({ email:$('email').value.trim(), password:$('pass').value });
   $('go').disabled = false; $('pass').value = '';
-  if (error){ msg('البريد أو كلمة المرور غير صحيحة.'); return; }
+  if (error){ say('msg','البريد أو كلمة المرور غير صحيحة.'); return; }
   await enter(data.session);
 });
+$('out').onclick = async () => { await db.auth.signOut(); location.reload(); };
 
-$('out').addEventListener('click', async () => {
-  await db.auth.signOut();
-  $('panel').style.display = 'none'; $('login').style.display = 'block';
+$('addf').addEventListener('submit', async e => {
+  e.preventDefault(); say('m1',''); $('pbox').style.display = 'none';
+  const r = await api({ full_name:$('cn').value, phone:$('cp').value });
+  if (!r.ok){ say('m1', r.data.error || 'تعذر إضافة العميل.'); return; }
+  showPass($('cn').value + ' (' + r.data.phone + ')', r.data.password);
+  $('addf').reset(); await load();
+});
+
+$('upf').addEventListener('submit', async e => {
+  e.preventDefault(); say('m2',''); const file = $('uf').files[0];
+  if (!file || file.type !== 'application/pdf'){ say('m2','اختر ملف PDF.'); return; }
+  if (file.size > 20 * 1024 * 1024){ say('m2','الملف أكبر من 20 ميجا.'); return; }
+  $('ub').disabled = true;
+  const cid = $('uc').value, path = cid + '/' + crypto.randomUUID() + '.pdf';
+  const up = await db.storage.from('reports').upload(path, file, { contentType:'application/pdf' });
+  if (up.error){ $('ub').disabled = false; say('m2','تعذر رفع الملف.'); return; }
+  const ins = await db.from('reports').insert({ customer_id:cid, title:$('ut').value.trim(), file_path:path });
+  $('ub').disabled = false;
+  if (ins.error){ await db.storage.from('reports').remove([path]); say('m2','تعذر حفظ التقرير.'); return; }
+  say('m2','تم رفع التقرير. العميل يقدر يشوفه الآن.', true); $('upf').reset(); await load();
 });
 
 db.auth.getSession().then(({ data }) => enter(data.session));
