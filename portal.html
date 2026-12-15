@@ -55,6 +55,22 @@ a.home{display:block;text-align:center;color:var(--mute);font-size:14px;margin-t
     <div class="top"><span id="who"></span><button class="ghost" id="out" type="button">تسجيل الخروج</button></div>
     <div class="card"><h1>تقاريري</h1><div id="list"></div><div class="msg" id="m2" role="alert"></div></div>
     <div class="card">
+      <h1>مركز خدمة العملاء</h1>
+      <form id="requestForm">
+        <label for="requestType">نوع الطلب</label>
+        <select id="requestType" required>
+          <option value="booking">طلب حجز تقييم</option><option value="report_explanation">شرح تقرير</option>
+          <option value="delete_report">طلب حذف تقرير</option><option value="correction">تصحيح تقرير</option>
+          <option value="complaint">شكوى</option><option value="support">استفسار / دعم</option>
+        </select>
+        <label for="requestReport">التقرير المرتبط (اختياري)</label><select id="requestReport"><option value="">لا يوجد</option></select>
+        <label for="requestSubject">عنوان الطلب</label><input id="requestSubject" maxlength="150" required>
+        <label for="requestMessage">التفاصيل</label><textarea id="requestMessage" rows="4" maxlength="2000" required style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit"></textarea>
+        <button class="full" id="requestSubmit" type="submit">إرسال الطلب</button><div class="msg" id="requestMsg" role="alert"></div>
+      </form>
+      <h1 style="margin-top:22px">طلباتي السابقة</h1><div id="requestList"></div>
+    </div>
+    <div class="card">
       <h1>تغيير كلمة المرور</h1>
       <form id="pf">
         <label for="np">كلمة المرور الجديدة (8 أحرف على الأقل)</label>
@@ -82,8 +98,10 @@ async function show(user){
   const { data, error } = await db.from('reports').select('id,title,file_path,created_at').eq('customer_id', user.id).order('created_at', { ascending:false });
   const box = $('list'); box.innerHTML = '';
   if (error){ say('m2','تعذر تحميل التقارير. حاول مرة أخرى.'); return; }
-  if (!data.length){ box.innerHTML = '<div class="empty">لا توجد تقارير بعد. سنخبرك عند رفع تقريرك.</div>'; return; }
+  $('requestReport').innerHTML='<option value="">لا يوجد</option>';
+  if (!data.length){ box.innerHTML = '<div class="empty">لا توجد تقارير بعد. سنخبرك عند رفع تقريرك.</div>'; }
   for (const r of data){
+    const opt=document.createElement('option');opt.value=r.id;opt.textContent=r.title;$('requestReport').appendChild(opt);
     const row = document.createElement('div'); row.className = 'rep';
     const t = document.createElement('div'); t.textContent = r.title;
     const s = document.createElement('small'); s.textContent = new Date(r.created_at).toLocaleDateString('ar-EG'); t.appendChild(s);
@@ -97,7 +115,31 @@ async function show(user){
     };
     row.append(t, b); box.appendChild(row);
   }
+  await loadRequests();
 }
+
+async function loadRequests(){
+  const box=$('requestList');box.innerHTML='';
+  const {data,error}=await db.from('customer_requests').select('id,request_type,subject,message,status,admin_reply,created_at').eq('customer_id',(await db.auth.getUser()).data.user.id).order('created_at',{ascending:false});
+  if(error){box.textContent='تعذر تحميل الطلبات حاليًا.';return;}
+  if(!data.length){box.textContent='لا توجد طلبات سابقة.';return;}
+  const labels={booking:'حجز تقييم',report_explanation:'شرح تقرير',delete_report:'حذف تقرير',correction:'تصحيح تقرير',complaint:'شكوى',support:'استفسار / دعم',other:'أخرى'};
+  for(const r of data){const card=document.createElement('div');card.className='rep';card.style.display='block';
+    const h=document.createElement('b');h.textContent=(labels[r.request_type]||r.request_type)+' — '+r.subject;
+    const p=document.createElement('p');p.textContent=r.message;
+    const s=document.createElement('small');s.textContent=new Date(r.created_at).toLocaleDateString('ar-EG')+' · '+({new:'جديد',in_progress:'قيد المتابعة',completed:'تم الحل',cancelled:'مغلق'}[r.status]||r.status);
+    card.append(h,p,s);if(r.admin_reply){const a=document.createElement('p');a.textContent='رد الإدارة: '+r.admin_reply;card.appendChild(a);}box.appendChild(card);
+  }
+}
+
+$('requestForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('requestSubmit').disabled=true;say('requestMsg','');
+  const {data:{user}}=await db.auth.getUser();
+  const {error}=await db.from('customer_requests').insert({customer_id:user.id,request_type:$('requestType').value,report_id:$('requestReport').value||null,subject:$('requestSubject').value.trim(),message:$('requestMessage').value.trim()});
+  $('requestSubmit').disabled=false;
+  if(error){say('requestMsg','تعذر إرسال الطلب. حاول مرة أخرى.');return;}
+  $('requestForm').reset();say('requestMsg','تم إرسال طلبك بنجاح.',true);await loadRequests();
+});
 
 $('f').addEventListener('submit', async e => {
   e.preventDefault(); say('m',''); $('go').disabled = true;
