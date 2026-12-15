@@ -96,6 +96,16 @@ td.ph{direction:ltr}
 <div class="tw"><table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="teamrows"></tbody></table></div><div class="empty" id="teamempty" hidden>لا يوجد أعضاء آخرون في فريق الإدارة.</div></div>
 
     <div class="card">
+      <h2>طلبات العملاء</h2>
+      <div class="tw"><table><thead><tr><th>العميل</th><th>نوع الطلب</th><th>التفاصيل</th><th>التاريخ</th><th>الحالة</th><th>رد الإدارة</th><th></th></tr></thead><tbody id="requestRows"></tbody></table></div>
+      <div class="empty" id="requestEmpty" hidden>لا توجد طلبات عملاء حتى الآن.</div><div class="msg" id="requestAdminMsg" role="alert"></div>
+    </div>
+    <div class="card">
+      <h2>سجل التقارير وإدارة الحذف الآمن</h2>
+      <div class="tw"><table><thead><tr><th>التقرير</th><th>العميل</th><th>تاريخ الرفع</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="reportRows"></tbody></table></div>
+      <div class="msg" id="reportAdminMsg" role="alert"></div>
+    </div>
+    <div class="card">
       <h2>العملاء</h2>
       <div class="tw"><table>
         <thead><tr><th>الاسم</th><th>رقم الهاتف</th><th>الحالة</th><th>التقارير</th><th></th></tr></thead>
@@ -137,6 +147,39 @@ async function loadTeam(){
  wrap.append(toggle,reset);td.appendChild(wrap);tr.appendChild(td);body.appendChild(tr);}
 }
 
+async function loadRequests(){
+ const {data,error}=await db.from('customer_requests').select('id,customer_id,request_type,subject,message,status,admin_reply,created_at,customer_profiles(full_name,phone_e164)').order('created_at',{ascending:false});
+ const body=$('requestRows');body.innerHTML='';
+ if(error){say('requestAdminMsg','تعذر تحميل طلبات العملاء.');return;}
+ $('requestEmpty').hidden=!!data.length;
+ const labels={booking:'حجز تقييم',report_explanation:'شرح تقرير',delete_report:'حذف تقرير',correction:'تصحيح تقرير',complaint:'شكوى',support:'دعم',other:'أخرى'};
+ for(const r of data){
+  const tr=document.createElement('tr');
+  const customer=r.customer_profiles?(r.customer_profiles.full_name+' — '+r.customer_profiles.phone_e164):r.customer_id;
+  for(const v of [customer,labels[r.request_type]||r.request_type,r.subject+' — '+r.message,new Date(r.created_at).toLocaleDateString('ar-EG')]){
+   const td=document.createElement('td');td.textContent=v;td.style.whiteSpace='normal';td.style.minWidth='130px';tr.appendChild(td);
+  }
+  const status=document.createElement('td'),sel=document.createElement('select');
+  for(const [v,t] of [['new','جديد'],['in_progress','قيد المتابعة'],['completed','تم الحل'],['cancelled','مغلق']]){const o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o);}
+  sel.value=r.status;status.appendChild(sel);tr.appendChild(status);
+  const reply=document.createElement('td'),ta=document.createElement('input');ta.value=r.admin_reply||'';ta.placeholder='اكتب رد الإدارة';reply.appendChild(ta);tr.appendChild(reply);
+  const action=document.createElement('td'),b=document.createElement('button');b.textContent='حفظ';
+  b.onclick=async()=>{b.disabled=true;const {error}=await db.from('customer_requests').update({status:sel.value,admin_reply:ta.value.trim()||null,handled_by:(await db.auth.getUser()).data.user.id,handled_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',r.id);b.disabled=false;if(error){say('requestAdminMsg','تعذر حفظ التحديث.');return;}say('requestAdminMsg','تم تحديث الطلب.',true);};
+  action.appendChild(b);tr.appendChild(action);body.appendChild(tr);
+ }
+}
+async function loadReports(){
+ const {data,error}=await db.from('reports').select('id,title,file_path,created_at,customer_id,uploaded_by,deleted_at,customer_profiles(full_name)').order('created_at',{ascending:false});
+ const body=$('reportRows');body.innerHTML='';if(error){say('reportAdminMsg','تعذر تحميل سجل التقارير.');return;}
+ for(const r of data){const tr=document.createElement('tr');
+  for(const v of [r.title,r.customer_profiles?.full_name||r.customer_id,new Date(r.created_at).toLocaleDateString('ar-EG'),r.deleted_at?'محذوف للعميل':'ظاهر للعميل']){
+   const td=document.createElement('td');td.textContent=v;tr.appendChild(td);
+  }
+  const td=document.createElement('td'),b=document.createElement('button');b.className='ghost';b.textContent=r.deleted_at?'استعادة':'حذف آمن';
+  b.onclick=async()=>{if(!confirm(r.deleted_at?'استعادة التقرير للعميل؟':'إخفاء التقرير عن العميل دون حذف الملف؟'))return;b.disabled=true;const {data:u}=await db.auth.getUser();const {error}=await db.from('reports').update({deleted_at:r.deleted_at?null:new Date().toISOString(),deleted_by:r.deleted_at?null:u.user.id}).eq('id',r.id);b.disabled=false;if(error){say('reportAdminMsg','تعذر تحديث التقرير.');return;}say('reportAdminMsg',r.deleted_at?'تمت استعادة التقرير.':'تم إخفاء التقرير بأمان.',true);await loadReports();};
+  td.appendChild(b);tr.appendChild(td);body.appendChild(tr);
+ }
+}
 async function load(){
   const [{ data: cs, error }, { data: rs }] = await Promise.all([
     db.from('customer_profiles').select('user_id,full_name,phone_e164,account_status').order('created_at', { ascending:false }),
@@ -161,6 +204,7 @@ async function load(){
     };
     td.appendChild(b); tr.appendChild(td); body.appendChild(tr);
   }
+  await Promise.all([loadRequests(),loadReports()]);
 }
 
 async function enter(session){
@@ -199,7 +243,7 @@ $('upf').addEventListener('submit', async e => {
   const cid = $('uc').value, path = cid + '/' + crypto.randomUUID() + '.pdf';
   const up = await db.storage.from('reports').upload(path, file, { contentType:'application/pdf' });
   if (up.error){ $('ub').disabled = false; say('m2','تعذر رفع الملف.'); return; }
-  const ins = await db.from('reports').insert({ customer_id:cid, title:$('ut').value.trim(), file_path:path });
+  const {data:me}=await db.auth.getUser();\n  const ins = await db.from('reports').insert({ customer_id:cid, title:$('ut').value.trim(), file_path:path, uploaded_by:me.user.id });
   $('ub').disabled = false;
   if (ins.error){ await db.storage.from('reports').remove([path]); say('m2','تعذر حفظ التقرير.'); return; }
   say('m2','تم رفع التقرير. العميل يقدر يشوفه الآن.', true); $('upf').reset(); await load();
