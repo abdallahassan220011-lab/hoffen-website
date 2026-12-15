@@ -148,14 +148,15 @@ async function loadTeam(){
 }
 
 async function loadRequests(){
- const {data,error}=await db.from('customer_requests').select('id,customer_id,request_type,subject,message,status,admin_reply,created_at,customer_profiles(full_name,phone_e164)').order('created_at',{ascending:false});
+ const {data,error}=await db.from('customer_requests').select('id,customer_id,request_type,subject,message,status,admin_reply,created_at').order('created_at',{ascending:false});
  const body=$('requestRows');body.innerHTML='';
  if(error){say('requestAdminMsg','تعذر تحميل طلبات العملاء.');return;}
  $('requestEmpty').hidden=!!data.length;
+ const ids=[...new Set(data.map(x=>x.customer_id))];const {data:profiles}=ids.length?await db.from('customer_profiles').select('user_id,full_name,phone_e164').in('user_id',ids):{data:[]};const profileMap=Object.fromEntries((profiles||[]).map(p=>[p.user_id,p]));
  const labels={booking:'حجز تقييم',report_explanation:'شرح تقرير',delete_report:'حذف تقرير',correction:'تصحيح تقرير',complaint:'شكوى',support:'دعم',other:'أخرى'};
  for(const r of data){
   const tr=document.createElement('tr');
-  const customer=r.customer_profiles?(r.customer_profiles.full_name+' — '+r.customer_profiles.phone_e164):r.customer_id;
+  const cp=profileMap[r.customer_id];const customer=cp?(cp.full_name+' — '+cp.phone_e164):r.customer_id;
   for(const v of [customer,labels[r.request_type]||r.request_type,r.subject+' — '+r.message,new Date(r.created_at).toLocaleDateString('ar-EG')]){
    const td=document.createElement('td');td.textContent=v;td.style.whiteSpace='normal';td.style.minWidth='130px';tr.appendChild(td);
   }
@@ -169,10 +170,11 @@ async function loadRequests(){
  }
 }
 async function loadReports(){
- const {data,error}=await db.from('reports').select('id,title,file_path,created_at,customer_id,uploaded_by,deleted_at,customer_profiles(full_name)').order('created_at',{ascending:false});
+ const {data,error}=await db.from('reports').select('id,title,file_path,created_at,customer_id,uploaded_by,deleted_at').order('created_at',{ascending:false});
  const body=$('reportRows');body.innerHTML='';if(error){say('reportAdminMsg','تعذر تحميل سجل التقارير.');return;}
+ const ids=[...new Set(data.map(x=>x.customer_id))];const {data:profiles}=ids.length?await db.from('customer_profiles').select('user_id,full_name').in('user_id',ids):{data:[]};const profileMap=Object.fromEntries((profiles||[]).map(p=>[p.user_id,p.full_name]));
  for(const r of data){const tr=document.createElement('tr');
-  for(const v of [r.title,r.customer_profiles?.full_name||r.customer_id,new Date(r.created_at).toLocaleDateString('ar-EG'),r.deleted_at?'محذوف للعميل':'ظاهر للعميل']){
+  for(const v of [r.title,profileMap[r.customer_id]||r.customer_id,new Date(r.created_at).toLocaleDateString('ar-EG'),r.deleted_at?'محذوف للعميل':'ظاهر للعميل']){
    const td=document.createElement('td');td.textContent=v;tr.appendChild(td);
   }
   const td=document.createElement('td'),b=document.createElement('button');b.className='ghost';b.textContent=r.deleted_at?'استعادة':'حذف آمن';
