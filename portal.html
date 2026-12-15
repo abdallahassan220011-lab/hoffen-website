@@ -79,7 +79,7 @@ async function show(user){
   const { data: p } = await db.from('customer_profiles').select('full_name').eq('user_id', user.id).maybeSingle();
   if (!p){ await db.auth.signOut(); location.reload(); return; }
   $('who').textContent = 'أهلًا ' + p.full_name;
-  const { data, error } = await db.from('reports').select('id,title,file_path,created_at').order('created_at', { ascending:false });
+  const { data, error } = await db.from('reports').select('id,title,file_path,created_at').eq('customer_id', user.id).order('created_at', { ascending:false });
   const box = $('list'); box.innerHTML = '';
   if (error){ say('m2','تعذر تحميل التقارير. حاول مرة أخرى.'); return; }
   if (!data.length){ box.innerHTML = '<div class="empty">لا توجد تقارير بعد. سنخبرك عند رفع تقريرك.</div>'; return; }
