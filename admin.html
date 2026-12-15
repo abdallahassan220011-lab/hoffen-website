@@ -129,7 +129,7 @@ function showAdminPass(pass){$('apval').textContent=pass;$('apbox').style.displa
 async function loadTeam(){
  const r=await teamApi({action:'list'});if(!r.ok){say('atm',r.data.error||'تعذر تحميل فريق الإدارة.');return;}
  const body=$('teamrows');body.innerHTML='';const others=(r.data.admins||[]).filter(a=>a.user_id!==PRIMARY_ADMIN_ID);$('teamempty').hidden=!!others.length;
- for(const a of others){const tr=document.createElement('tr');const name=a.user_metadata?.full_name||'—';
+ for(const a of others){const tr=document.createElement('tr');const name=a.name||'—';
  for(const v of [name,a.email,a.is_active?'نشط':'موقوف']){const td=document.createElement('td');td.textContent=v;if(v==='نشط')td.className='status-on';if(v==='موقوف')td.className='status-off';tr.appendChild(td);}
  const td=document.createElement('td'),wrap=document.createElement('div');wrap.className='team-actions';
  const toggle=document.createElement('button');toggle.className='ghost';toggle.textContent=a.is_active?'إيقاف':'تفعيل';toggle.onclick=async()=>{if(!confirm((a.is_active?'إيقاف':'تفعيل')+' المدير '+a.email+'؟'))return;const x=await teamApi({action:'toggle',user_id:a.user_id,is_active:!a.is_active});if(!x.ok){say('atm',x.data.error||'تعذر تحديث الحالة.');return;}await loadTeam();};
