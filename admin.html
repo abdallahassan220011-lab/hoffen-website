@@ -38,6 +38,10 @@ td.ph{direction:ltr}
 .pass{display:none;margin-top:12px;padding:12px;border:1px dashed var(--accent);border-radius:8px;background:#f1faf8}
 .pass b{direction:ltr;unicode-bidi:embed;font-size:1.15rem;user-select:all}
 .empty{color:var(--mute);padding:12px 0}
+.team-only{display:none}
+.team-actions{display:flex;gap:8px;align-items:center}
+.status-on{color:var(--accent);font-weight:700}
+.status-off{color:var(--err);font-weight:700}
 </style>
 </head>
 <body>
@@ -86,6 +90,11 @@ td.ph{direction:ltr}
       </div>
     </div>
 
+    <div class="card team-only" id="teamCard"><h2>فريق الإدارة</h2>
+<form id="teamf" class="grid"><div><label for="an">اسم المدير</label><input id="an" required maxlength="120"></div><div><label for="ae">البريد الإلكتروني</label><input class="ltr" id="ae" type="email" required></div><div><button class="full" id="atb" type="submit">إضافة مدير وتوليد كلمة مرور</button></div></form>
+<div class="pass" id="apbox">كلمة المرور الجديدة: <b id="apval"></b><br><small>انسخها وشاركها مع المدير؛ لن تظهر مرة أخرى.</small></div><div class="msg" id="atm" role="alert"></div>
+<div class="tw"><table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="teamrows"></tbody></table></div><div class="empty" id="teamempty" hidden>لا يوجد أعضاء آخرون في فريق الإدارة.</div></div>
+
     <div class="card">
       <h2>العملاء</h2>
       <div class="tw"><table>
@@ -102,6 +111,7 @@ td.ph{direction:ltr}
 <script>
 const db = supabase.createClient('https://zxlbmffmnxesbyjfcvho.supabase.co','sb_publishable_8Jtpg4QoWrByHWjjBg1pjg_9YpQYhjU');
 const $ = id => document.getElementById(id);
+const PRIMARY_ADMIN_ID = 'ff70b4f0-30c4-4455-810b-014d6c4edea5';
 const say = (id, t, ok) => { const e = $(id); e.textContent = t || ''; e.className = 'msg' + (ok ? ' ok' : ''); };
 let token = '';
 
@@ -114,6 +124,18 @@ async function api(body){
   return { ok: r.ok, data: await r.json().catch(() => ({})) };
 }
 function showPass(label, pass){ $('pfor').textContent = label; $('pval').textContent = pass; $('pbox').style.display = 'block'; }
+async function teamApi(body){const r=await fetch('/api/admin-team',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)});return {ok:r.ok,data:await r.json().catch(()=>({}))};}
+function showAdminPass(pass){$('apval').textContent=pass;$('apbox').style.display='block';}
+async function loadTeam(){
+ const r=await teamApi({action:'list'});if(!r.ok){say('atm',r.data.error||'تعذر تحميل فريق الإدارة.');return;}
+ const body=$('teamrows');body.innerHTML='';const others=(r.data.admins||[]).filter(a=>a.user_id!==PRIMARY_ADMIN_ID);$('teamempty').hidden=!!others.length;
+ for(const a of others){const tr=document.createElement('tr');const name=a.user_metadata?.full_name||'—';
+ for(const v of [name,a.email,a.is_active?'نشط':'موقوف']){const td=document.createElement('td');td.textContent=v;if(v==='نشط')td.className='status-on';if(v==='موقوف')td.className='status-off';tr.appendChild(td);}
+ const td=document.createElement('td'),wrap=document.createElement('div');wrap.className='team-actions';
+ const toggle=document.createElement('button');toggle.className='ghost';toggle.textContent=a.is_active?'إيقاف':'تفعيل';toggle.onclick=async()=>{if(!confirm((a.is_active?'إيقاف':'تفعيل')+' المدير '+a.email+'؟'))return;const x=await teamApi({action:'toggle',user_id:a.user_id,is_active:!a.is_active});if(!x.ok){say('atm',x.data.error||'تعذر تحديث الحالة.');return;}await loadTeam();};
+ const reset=document.createElement('button');reset.className='ghost';reset.textContent='كلمة مرور جديدة';reset.onclick=async()=>{if(!confirm('تغيير كلمة مرور '+a.email+'؟'))return;const x=await teamApi({action:'reset',user_id:a.user_id});if(!x.ok){say('atm',x.data.error||'تعذر تغيير كلمة المرور.');return;}showAdminPass(x.data.password);say('atm','تم توليد كلمة مرور جديدة. شاركها معه الآن.',true);};
+ wrap.append(toggle,reset);td.appendChild(wrap);tr.appendChild(td);body.appendChild(tr);}
+}
 
 async function load(){
   const [{ data: cs, error }, { data: rs }] = await Promise.all([
@@ -147,6 +169,7 @@ async function enter(session){
   token = session.access_token;
   $('login').style.display = 'none'; $('panel').style.display = 'block'; $('who').textContent = session.user.email;
   await load();
+  if(session.user.id===PRIMARY_ADMIN_ID){$('teamCard').style.display='block';await loadTeam();}
 }
 
 $('form').addEventListener('submit', async e => {
@@ -165,6 +188,8 @@ $('addf').addEventListener('submit', async e => {
   showPass($('cn').value + ' (' + r.data.phone + ')', r.data.password);
   $('addf').reset(); await load();
 });
+
+$('teamf').addEventListener('submit',async e=>{e.preventDefault();say('atm','');$('apbox').style.display='none';$('atb').disabled=true;const r=await teamApi({action:'add',full_name:$('an').value,email:$('ae').value});$('atb').disabled=false;if(!r.ok){say('atm',r.data.error||'تعذر إضافة المدير.');return;}showAdminPass(r.data.password);say('atm','تمت إضافة المدير بنجاح. احتفظ بكلمة المرور وشاركها معه.',true);$('teamf').reset();await loadTeam();});
 
 $('upf').addEventListener('submit', async e => {
   e.preventDefault(); say('m2',''); const file = $('uf').files[0];
