@@ -245,7 +245,8 @@ $('upf').addEventListener('submit', async e => {
   const cid = $('uc').value, path = cid + '/' + crypto.randomUUID() + '.pdf';
   const up = await db.storage.from('reports').upload(path, file, { contentType:'application/pdf' });
   if (up.error){ $('ub').disabled = false; say('m2','تعذر رفع الملف.'); return; }
-  const {data:me}=await db.auth.getUser();\n  const ins = await db.from('reports').insert({ customer_id:cid, title:$('ut').value.trim(), file_path:path, uploaded_by:me.user.id });
+  const {data:me}=await db.auth.getUser();
+  const ins = await db.from('reports').insert({ customer_id:cid, title:$('ut').value.trim(), file_path:path, uploaded_by:me.user.id });
   $('ub').disabled = false;
   if (ins.error){ await db.storage.from('reports').remove([path]); say('m2','تعذر حفظ التقرير.'); return; }
   say('m2','تم رفع التقرير. العميل يقدر يشوفه الآن.', true); $('upf').reset(); await load();
