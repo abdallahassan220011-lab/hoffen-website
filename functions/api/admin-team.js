@@ -24,7 +24,7 @@ export async function onRequestPost({request,env}) {
     const users=await Promise.all(admins.map(async a=>{
       const r=await fetch(S+'/auth/v1/admin/users/'+a.user_id,{headers:h});
       if(!r.ok) return {...a,email:'—'};
-      const u=await r.json(); return {...a,email:u.email||'—'};
+      const u=await r.json(); return {...a,email:u.email||'—',name:u.user_metadata?.full_name||'—'};
     }));
     return J({admins:users});
   }
