@@ -101,7 +101,20 @@ document.getElementById('bookingForm').addEventListener('submit',e=>{
  window.open('https://wa.me/201095993493?text='+encodeURIComponent(lines.join('\n')),'_blank','noopener');
  toast(ar?'تم تجهيز طلبك في واتساب. اضغط إرسال لإتمامه.':'Your inquiry is ready in WhatsApp. Press Send to submit it.');
 });
-document.getElementById('partnershipForm').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f),ar=lang==='ar';const msg=ar?'طلب تعاون جديد مع HOFFEN%0Aاسم الجهة: '+encodeURIComponent(d.get('org'))+'%0Aمسؤول التواصل: '+encodeURIComponent(d.get('person'))+'%0Aالهاتف: '+encodeURIComponent(d.get('phone'))+'%0Aنوع الجهة: '+encodeURIComponent(d.get('type'))+'%0Aالتفاصيل: '+encodeURIComponent(d.get('details')||'لا توجد تفاصيل إضافية'):'New HOFFEN partnership request%0AOrganization: '+encodeURIComponent(d.get('org'))+'%0AContact: '+encodeURIComponent(d.get('person'))+'%0APhone: '+encodeURIComponent(d.get('phone'))+'%0AType: '+encodeURIComponent(d.get('type'))+'%0ADetails: '+encodeURIComponent(d.get('details')||'No additional details');window.open('https://wa.me/201095993493?text='+msg,'_blank','noopener');toast(ar?'تم فتح واتساب لإرسال الطلب. اضغط إرسال داخل واتساب لإتمامه.':'WhatsApp opened. Press Send in WhatsApp to submit your request.');});document.getElementById('year').textContent=new Date().getFullYear();
+document.getElementById('partnershipForm').addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.currentTarget,d=new FormData(f),btn=f.querySelector('button[type="submit"]'),ar=lang==='ar';
+ btn.disabled=true;btn.textContent=ar?'جارٍ إرسال الطلب...':'Sending request...';
+ try{
+  const response=await fetch('https://zxlbmffmnxesbyjfcvho.supabase.co/rest/v1/partnership_requests',{
+   method:'POST',
+   headers:{'apikey':'sb_publishable_8Jtpg4QoWrByHWjjBg1pjg_9YpQYhjU','Authorization':'Bearer sb_publishable_8Jtpg4QoWrByHWjjBg1pjg_9YpQYhjU','Content-Type':'application/json','Prefer':'return=minimal'},
+   body:JSON.stringify({organization_name:String(d.get('org')||'').trim(),contact_person:String(d.get('person')||'').trim(),phone:String(d.get('phone')||'').trim(),organization_type:String(d.get('type')||'').trim(),details:String(d.get('details')||'').trim()})
+  });
+  if(!response.ok)throw new Error('request_failed');
+  f.reset();toast(ar?'تم استلام طلبك بنجاح. سيظهر لفريق الإدارة وسنتواصل معك قريبًا.':'Your request has been received. Our team will contact you soon.');
+ }catch(err){toast(ar?'تعذر إرسال الطلب حاليًا. حاول مرة أخرى بعد قليل.':'Could not submit your request. Please try again shortly.');}
+ finally{btn.disabled=false;btn.textContent=ar?'إرسال الطلب':'Send request';}
+});document.getElementById('year').textContent=new Date().getFullYear();
 document.querySelectorAll('.gallery img').forEach(img=>img.addEventListener('click',()=>{let m=document.getElementById('modal');document.getElementById('modalContent').innerHTML=`<img src="${img.src}" alt="${img.alt}" style="width:100%;border-radius:12px"><p>${img.alt}</p>`;m.classList.add('open')}));
 
 (function(){
