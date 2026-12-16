@@ -33,6 +33,14 @@ export async function onRequestPost({ request, env }) {
   // 2) إعادة تعيين كلمة مرور عميل
   if (b.action === 'reset') {
     if (!/^[0-9a-f-]{36}$/i.test(b.user_id || '')) return J({ error: 'bad id' }, 400);
+        // مسموح بإعادة التعيين لحسابات العملاء فقط، مش حسابات الإدارة
+    const isIn = async table => {
+      const r = await fetch(`${S}/rest/v1/${table}?user_id=eq.${b.user_id}&select=user_id`, { headers: h });
+      const rows = r.ok ? await r.json() : null;
+      return Array.isArray(rows) ? rows.length > 0 : null;
+    };
+    const client = await isIn('customer_profiles'), admin = await isIn('hoffen_admins');
+    if (client !== true || admin !== false) return J({ error: 'forbidden' }, 403);
     const r = await fetch(`${S}/auth/v1/admin/users/${b.user_id}`, { method: 'PUT', headers: h, body: JSON.stringify({ password: pass }) });
     return r.ok ? J({ password: pass }) : J({ error: 'reset failed' }, 500);
   }
