@@ -107,6 +107,11 @@ td.ph{direction:ltr}
       <div class="tw"><table><thead><tr><th>العميل</th><th>نوع الطلب</th><th>التفاصيل</th><th>التاريخ</th><th>الحالة</th><th>رد الإدارة</th><th></th></tr></thead><tbody id="requestRows"></tbody></table></div>
       <div class="empty" id="requestEmpty" hidden>لا توجد طلبات عملاء حتى الآن.</div><div class="msg" id="requestAdminMsg" role="alert"></div>
     </div>
+    <div class="card" id="partnershipRequestsCard">
+      <h2>طلبات التعاون والتعاقد</h2>
+      <div class="tw"><table><thead><tr><th>الجهة</th><th>مسؤول التواصل</th><th>الهاتف</th><th>نوع الجهة</th><th>التفاصيل</th><th>التاريخ</th><th>الحالة</th><th>رد الإدارة</th><th></th></tr></thead><tbody id="partnershipRequestRows"></tbody></table></div>
+      <div class="empty" id="partnershipRequestEmpty" hidden>لا توجد طلبات تعاون حتى الآن.</div><div class="msg" id="partnershipRequestMsg" role="alert"></div>
+    </div>
     <div class="card">
       <h2>سجل التقارير وإدارة الحذف الآمن</h2>
       <div class="tw"><table><thead><tr><th>التقرير</th><th>العميل</th><th>تاريخ الرفع</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="reportRows"></tbody></table></div>
@@ -173,6 +178,25 @@ async function loadRequests(){
   const reply=document.createElement('td'),ta=document.createElement('input');ta.value=r.admin_reply||'';ta.placeholder='اكتب رد الإدارة';reply.appendChild(ta);tr.appendChild(reply);
   const action=document.createElement('td'),b=document.createElement('button');b.textContent='حفظ';
   b.onclick=async()=>{b.disabled=true;const {error}=await db.from('customer_requests').update({status:sel.value,admin_reply:ta.value.trim()||null,handled_by:(await db.auth.getUser()).data.user.id,handled_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',r.id);b.disabled=false;if(error){say('requestAdminMsg','تعذر حفظ التحديث.');return;}say('requestAdminMsg','تم تحديث الطلب.',true);};
+  action.appendChild(b);tr.appendChild(action);body.appendChild(tr);
+ }
+}
+async function loadPartnershipRequests(){
+ const {data,error}=await db.from('partnership_requests').select('id,organization_name,contact_person,phone,organization_type,details,status,admin_reply,created_at').order('created_at',{ascending:false});
+ const body=$('partnershipRequestRows');body.innerHTML='';
+ if(error){say('partnershipRequestMsg','تعذر تحميل طلبات التعاون.');return;}
+ $('partnershipRequestEmpty').hidden=!!data.length;
+ for(const r of data){
+  const tr=document.createElement('tr');
+  for(const v of [r.organization_name,r.contact_person,r.phone,r.organization_type,r.details||'—',new Date(r.created_at).toLocaleString('ar-EG')]){
+   const td=document.createElement('td');td.textContent=v;td.style.whiteSpace='normal';td.style.minWidth='120px';tr.appendChild(td);
+  }
+  const status=document.createElement('td'),sel=document.createElement('select');
+  for(const [v,t] of [['new','جديد'],['in_progress','قيد المتابعة'],['completed','تم التواصل / مكتمل'],['cancelled','مغلق']]){const o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o);}
+  sel.value=r.status;status.appendChild(sel);tr.appendChild(status);
+  const reply=document.createElement('td'),ta=document.createElement('input');ta.value=r.admin_reply||'';ta.placeholder='ملاحظات أو رد الإدارة';reply.appendChild(ta);tr.appendChild(reply);
+  const action=document.createElement('td'),b=document.createElement('button');b.textContent='حفظ';
+  b.onclick=async()=>{b.disabled=true;const {data:u}=await db.auth.getUser();const {error}=await db.from('partnership_requests').update({status:sel.value,admin_reply:ta.value.trim()||null,handled_by:u.user.id,handled_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',r.id);b.disabled=false;if(error){say('partnershipRequestMsg','تعذر حفظ التحديث.');return;}say('partnershipRequestMsg','تم تحديث الطلب.',true);};
   action.appendChild(b);tr.appendChild(action);body.appendChild(tr);
  }
 }
@@ -246,6 +270,7 @@ async function enter(session){
   token = session.access_token;
   $('login').style.display = 'none'; $('panel').style.display = 'block'; $('who').textContent = session.user.email;
   await load();
+  await loadPartnershipRequests();
   await loadGalleryAdmin();
   if(session.user.id===PRIMARY_ADMIN_ID){$('teamCard').style.display='block';await loadTeam();}
 }
