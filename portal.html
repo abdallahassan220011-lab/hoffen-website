@@ -97,7 +97,7 @@ async function show(user){
   const { data: p } = await db.from('customer_profiles').select('full_name').eq('user_id', user.id).maybeSingle();
   if (!p){ await db.auth.signOut(); location.reload(); return; }
   $('who').textContent = 'أهلًا ' + p.full_name;
-  const { data, error } = await db.from('reports').select('id,title,file_path,created_at').eq('customer_id', user.id).order('created_at', { ascending:false });
+  const { data, error } = await db.from('reports').select('id,title,file_name,file_path,created_at').eq('customer_id', user.id).order('created_at', { ascending:false });
   const box = $('list'); box.innerHTML = '';
   if (error){ say('m2','تعذر تحميل التقارير. حاول مرة أخرى.'); return; }
   $('requestReport').innerHTML='<option value="">لا يوجد</option>';
@@ -105,7 +105,7 @@ async function show(user){
   for (const r of data){
     const opt=document.createElement('option');opt.value=r.id;opt.textContent=r.title;$('requestReport').appendChild(opt);
     const row = document.createElement('div'); row.className = 'rep';
-    const t = document.createElement('div'); t.textContent = r.title;
+    const t = document.createElement('div'); t.textContent = r.title + (r.file_name ? ' — ' + r.file_name : '');
     const s = document.createElement('small'); s.textContent = new Date(r.created_at).toLocaleDateString('ar-EG'); t.appendChild(s);
     const b = document.createElement('button'); b.textContent = 'تحميل';
     b.onclick = async () => {
