@@ -267,8 +267,8 @@ async function load(){
     b.className = 'ghost'; b.textContent = 'كلمة مرور جديدة';
     b.onclick = async () => {
       if (!confirm('توليد كلمة مرور جديدة لـ ' + c.full_name + '؟ الكلمة القديمة هتتلغي.')) return;
-      const r = await api({ action:'reset', user_id:c.user_id });
-      r.ok ? (say('m3',''), showPass(c.full_name, r.data.password), scrollTo(0,0)) : say('m3','تعذر تغيير كلمة المرور.');
+      const r = await teamApi({ action:'reset_customer_password', customer_id:c.user_id });
+      r.ok ? (say('m3','تم تغيير كلمة المرور بنجاح.'), showPass(c.full_name, r.data.password || 'تم التغيير — أدخل كلمة مرور جديدة من النموذج.'), scrollTo(0,0)) : say('m3',r.data.error||'تعذر تغيير كلمة المرور.');
     };
     const del=document.createElement('button');del.className='ghost danger';del.textContent='حذف';del.onclick=async()=>{if(!confirm('حذف العميل وكل تقاريره وحسابه نهائيًا؟'))return;del.disabled=true;const x=await cleanupApi({action:'delete_customer',user_id:c.user_id});if(!x.ok){del.disabled=false;say('m3',x.data.error||'تعذر حذف العميل.');return;}say('m3','تم حذف العميل وكل بياناته.',true);await load();};const wrap=document.createElement('div');wrap.className='mini-actions';wrap.append(b,del);td.innerHTML='';td.appendChild(wrap);tr.appendChild(td);body.appendChild(tr);
   }
