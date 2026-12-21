@@ -299,18 +299,16 @@ $('galleryForm').addEventListener('submit',async e=>{
  btn.disabled=false;$('galleryFiles').value='';say('galleryMsg',failed?'تم رفع '+done+' صورة، وتعذر رفع '+failed+'.':'تم رفع '+done+' صورة بنجاح.',!failed);await loadGalleryAdmin();
 });
 
-function bindSearch(inputId,bodyId){const i=$(inputId),b=$(bodyId);if(!i||!b)return;const norm=v=>String(v||'').toLowerCase().replace(/[\s\-+()]/g,'');const apply=()=>{const raw=i.value.trim().toLowerCase(),q=norm(raw);Array.from(b.children).forEach(tr=>{const rawText=String(tr.dataset.search||tr.textContent).toLowerCase(),t=norm(rawText);tr.style.display=!q||rawText.includes(raw)||t.includes(q)?'':'none';});};i.addEventListener('input',apply);i.addEventListener('keyup',apply);return apply;}
+function bindSearch(inputId,bodyId){const i=$(inputId),b=$(bodyId);if(!i||!b)return;const norm=v=>String(v||'').toLowerCase().replace(/[\s\-+()]/g,'');const apply=()=>{const raw=i.value.trim().toLowerCase(),q=norm(raw);Array.from(b.children).forEach(tr=>{const rawText=String(tr.dataset.search||tr.textContent).toLowerCase(),t=norm(rawText);tr.style.display=!q||rawText.includes(raw)||t.includes(q)?'':'none';});};i.addEventListener('input',apply);i.addEventListener('keyup',apply);new MutationObserver(apply).observe(b,{childList:true});return apply;}
 
+let searchBound=false;
 async function enter(session){
   if (!session) return;
   if (!(await isAdmin(session.user.id))){ await db.auth.signOut(); say('msg','هذا الحساب غير معتمد كمدير في HOFFEN.'); return; }
   token = session.access_token;
   $('login').style.display = 'none'; $('panel').style.display = 'block'; $('who').textContent = session.user.email;
-  await load();
-  await loadPartnershipRequests();
-  await loadContracts();
-  await loadGalleryAdmin();
-  bindSearch('requestSearch','requestRows');bindSearch('partnershipSearch','partnershipRequestRows');bindSearch('reportSearch','reportRows');bindSearch('clientSearch','rows');bindSearch('contractSearch','contractRows');bindSearch('teamSearch','teamrows');$('clearClientSearch')?.addEventListener('click',()=>{$('clientSearch').value='';$('clientSearch').dispatchEvent(new Event('input'));});
+  if(!searchBound){searchBound=true;try{bindSearch('requestSearch','requestRows');bindSearch('partnershipSearch','partnershipRequestRows');bindSearch('reportSearch','reportRows');bindSearch('clientSearch','rows');bindSearch('contractSearch','contractRows');bindSearch('teamSearch','teamrows');$('clearClientSearch')?.addEventListener('click',()=>{$('clientSearch').value='';$('clientSearch').dispatchEvent(new Event('input'));});}catch(e){console.error(e);}}
+  for(const fn of [load,loadPartnershipRequests,loadContracts,loadGalleryAdmin]){try{await fn();}catch(e){console.error(e);}}
   if(session.user.id===PRIMARY_ADMIN_ID){$('teamCard').style.display='block';await loadTeam();}
 }
 
