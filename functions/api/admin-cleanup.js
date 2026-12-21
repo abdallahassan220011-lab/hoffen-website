@@ -29,13 +29,13 @@ export async function onRequestPost({request,env}){
   }
   if(action==='delete_report'&&uuid(b.id)){
     const rr=await fetch(S+`/rest/v1/reports?id=eq.${b.id}&select=id,file_path`,{headers:h});
-    if(!rr.ok)return J({error:'تعذر قراءة التقرير'},500);
+    if(!rr.ok)return J({error:'تعذر قراءة التقرير ['+rr.status+'] '+(await rr.text()).slice(0,300)},500);
     const rows=await rr.json(); if(!rows.length)return J({error:'التقرير غير موجود'},404);
     const path=rows[0].file_path;
     const sr=await fetch(S+'/storage/v1/object/reports',{method:'DELETE',headers:h,body:JSON.stringify({prefixes:[path]})});
-    if(!sr.ok && sr.status!==404)return J({error:'تعذر حذف ملف PDF'},500);
+    if(!sr.ok && sr.status!==404)return J({error:'تعذر حذف ملف PDF ['+sr.status+'] '+(await sr.text()).slice(0,300)},500);
     const dr=await fetch(S+`/rest/v1/reports?id=eq.${b.id}`,{method:'DELETE',headers:{...h,prefer:'return=minimal'}});
-    return dr.ok?J({success:true}):J({error:'تعذر حذف سجل التقرير'},500);
+    return dr.ok?J({success:true}):J({error:'تعذر حذف سجل التقرير ['+dr.status+'] '+(await dr.text()).slice(0,300)},500);
   }
   if(action==='delete_customer'&&uuid(b.user_id)){
     const id=b.user_id;
