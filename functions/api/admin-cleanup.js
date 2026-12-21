@@ -32,7 +32,7 @@ export async function onRequestPost({request,env}){
     if(!rr.ok)return J({error:'تعذر قراءة التقرير'},500);
     const rows=await rr.json(); if(!rows.length)return J({error:'التقرير غير موجود'},404);
     const path=rows[0].file_path;
-    const sr=await fetch(S+'/storage/v1/object/remove',{method:'POST',headers:h,body:JSON.stringify({prefixes:[path]})});
+    const sr=await fetch(S+'/storage/v1/object/reports',{method:'DELETE',headers:h,body:JSON.stringify({prefixes:[path]})});
     if(!sr.ok && sr.status!==404)return J({error:'تعذر حذف ملف PDF'},500);
     const dr=await fetch(S+`/rest/v1/reports?id=eq.${b.id}`,{method:'DELETE',headers:{...h,prefer:'return=minimal'}});
     return dr.ok?J({success:true}):J({error:'تعذر حذف سجل التقرير'},500);
@@ -43,7 +43,7 @@ export async function onRequestPost({request,env}){
     if(!cr.ok)return J({error:'تعذر قراءة تقارير العميل'},500);
     const reports=await cr.json();
     for(const r of reports){
-      const sr=await fetch(S+'/storage/v1/object/remove',{method:'POST',headers:h,body:JSON.stringify({prefixes:[r.file_path]})});
+      const sr=await fetch(S+'/storage/v1/object/reports',{method:'DELETE',headers:h,body:JSON.stringify({prefixes:[r.file_path]})});
       if(!sr.ok && sr.status!==404)return J({error:'تعذر حذف ملفات تقارير العميل'},500);
     }
     await fetch(S+`/rest/v1/customer_requests?customer_id=eq.${id}`,{method:'DELETE',headers:{...h,prefer:'return=minimal'}});
