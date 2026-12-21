@@ -126,7 +126,7 @@ td.ph{direction:ltr}
       <div class="msg" id="reportAdminMsg" role="alert"></div>
     </div>
     <div class="card">
-      <h2>العملاء</h2><div class="search"><input id="clientSearch" placeholder="بحث باسم العميل أو رقم الهاتف..."></div>
+      <h2>العملاء</h2><div class="search"><input id="clientSearch" inputmode="search" placeholder="ابحث بالاسم أو رقم الهاتف..."><button type="button" class="ghost" id="clearClientSearch">مسح</button></div>
       <div class="tw"><table>
         <thead><tr><th>الاسم</th><th>رقم الهاتف</th><th>الحالة</th><th>التقارير</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
@@ -267,8 +267,8 @@ async function load(){
     b.className = 'ghost'; b.textContent = 'كلمة مرور جديدة';
     b.onclick = async () => {
       if (!confirm('توليد كلمة مرور جديدة لـ ' + c.full_name + '؟ الكلمة القديمة هتتلغي.')) return;
-      const r = await teamApi({ action:'reset_customer_password', customer_id:c.user_id });
-      r.ok ? (say('m3','تم تغيير كلمة المرور بنجاح.'), showPass(c.full_name, r.data.password || 'تم التغيير — أدخل كلمة مرور جديدة من النموذج.'), scrollTo(0,0)) : say('m3',r.data.error||'تعذر تغيير كلمة المرور.');
+      const r = await api({ action:'reset', user_id:c.user_id });
+      r.ok ? (say('m3','تم تغيير كلمة المرور بنجاح.'), showPass(c.full_name, r.data.password), scrollTo(0,0)) : say('m3',r.data.error||'تعذر تغيير كلمة المرور.');
     };
     const del=document.createElement('button');del.className='ghost danger';del.textContent='حذف';del.onclick=async()=>{if(!confirm('حذف العميل وكل تقاريره وحسابه نهائيًا؟'))return;del.disabled=true;const x=await cleanupApi({action:'delete_customer',user_id:c.user_id});if(!x.ok){del.disabled=false;say('m3',x.data.error||'تعذر حذف العميل.');return;}say('m3','تم حذف العميل وكل بياناته.',true);await load();};const wrap=document.createElement('div');wrap.className='mini-actions';wrap.append(b,del);td.innerHTML='';td.appendChild(wrap);tr.appendChild(td);body.appendChild(tr);
   }
@@ -299,7 +299,7 @@ $('galleryForm').addEventListener('submit',async e=>{
  btn.disabled=false;$('galleryFiles').value='';say('galleryMsg',failed?'تم رفع '+done+' صورة، وتعذر رفع '+failed+'.':'تم رفع '+done+' صورة بنجاح.',!failed);await loadGalleryAdmin();
 });
 
-function bindSearch(inputId,bodyId){const i=$(inputId),b=$(bodyId);if(!i||!b)return;i.addEventListener('input',()=>{const q=i.value.trim().toLowerCase();Array.from(b.children).forEach(tr=>tr.style.display=!q||String(tr.dataset.search||tr.textContent).toLowerCase().includes(q)?'':'none');});}
+function bindSearch(inputId,bodyId){const i=$(inputId),b=$(bodyId);if(!i||!b)return;const norm=v=>String(v||'').toLowerCase().replace(/[\s\-+()]/g,'');const apply=()=>{const raw=i.value.trim().toLowerCase(),q=norm(raw);Array.from(b.children).forEach(tr=>{const rawText=String(tr.dataset.search||tr.textContent).toLowerCase(),t=norm(rawText);tr.style.display=!q||rawText.includes(raw)||t.includes(q)?'':'none';});};i.addEventListener('input',apply);i.addEventListener('keyup',apply);return apply;}
 
 async function enter(session){
   if (!session) return;
@@ -310,7 +310,7 @@ async function enter(session){
   await loadPartnershipRequests();
   await loadContracts();
   await loadGalleryAdmin();
-  bindSearch('requestSearch','requestRows');bindSearch('partnershipSearch','partnershipRequestRows');bindSearch('reportSearch','reportRows');bindSearch('clientSearch','rows');bindSearch('contractSearch','contractRows');bindSearch('teamSearch','teamrows');
+  bindSearch('requestSearch','requestRows');bindSearch('partnershipSearch','partnershipRequestRows');bindSearch('reportSearch','reportRows');bindSearch('clientSearch','rows');bindSearch('contractSearch','contractRows');bindSearch('teamSearch','teamrows');$('clearClientSearch')?.addEventListener('click',()=>{$('clientSearch').value='';$('clientSearch').dispatchEvent(new Event('input'));});
   if(session.user.id===PRIMARY_ADMIN_ID){$('teamCard').style.display='block';await loadTeam();}
 }
 
