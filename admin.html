@@ -42,6 +42,7 @@ td.ph{direction:ltr}
 .team-actions{display:flex;gap:8px;align-items:center}
 .status-on{color:var(--accent);font-weight:700}
 .status-off{color:var(--err);font-weight:700}
+.search{margin:0 0 12px;display:flex;gap:8px;align-items:center}.search input{flex:1}.mini-actions{display:flex;gap:7px;flex-wrap:wrap}.danger{color:var(--err)!important}.success{color:var(--accent)!important}
 </style>
 </head>
 <body>
@@ -103,22 +104,29 @@ td.ph{direction:ltr}
 <div class="tw"><table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="teamrows"></tbody></table></div><div class="empty" id="teamempty" hidden>لا يوجد أعضاء آخرون في فريق الإدارة.</div></div>
 
     <div class="card">
-      <h2>طلبات العملاء</h2>
+      <h2>طلبات العملاء</h2><div class="search"><input id="requestSearch" placeholder="بحث في طلبات العملاء بالاسم أو الهاتف أو الطلب..."></div>
       <div class="tw"><table><thead><tr><th>العميل</th><th>نوع الطلب</th><th>التفاصيل</th><th>التاريخ</th><th>الحالة</th><th>رد الإدارة</th><th></th></tr></thead><tbody id="requestRows"></tbody></table></div>
       <div class="empty" id="requestEmpty" hidden>لا توجد طلبات عملاء حتى الآن.</div><div class="msg" id="requestAdminMsg" role="alert"></div>
     </div>
     <div class="card" id="partnershipRequestsCard">
-      <h2>طلبات التعاون والتعاقد</h2>
+      <h2>طلبات التعاون والتعاقد</h2><div class="search"><input id="partnershipSearch" placeholder="بحث باسم الجهة أو المسؤول أو الهاتف..."></div>
       <div class="tw"><table><thead><tr><th>الجهة</th><th>مسؤول التواصل</th><th>الهاتف</th><th>نوع الجهة</th><th>التفاصيل</th><th>التاريخ</th><th>الحالة</th><th>رد الإدارة</th><th></th></tr></thead><tbody id="partnershipRequestRows"></tbody></table></div>
       <div class="empty" id="partnershipRequestEmpty" hidden>لا توجد طلبات تعاون حتى الآن.</div><div class="msg" id="partnershipRequestMsg" role="alert"></div>
     </div>
+    <div class="card" id="contractsCard">
+      <h2>الأكاديميات والمنشآت المتعاقد معها</h2>
+      <div class="search"><input id="contractSearch" placeholder="بحث باسم الأكاديمية أو المنشأة أو الهاتف..."></div>
+      <div class="tw"><table><thead><tr><th>الجهة</th><th>المسؤول</th><th>الهاتف</th><th>النوع</th><th>تاريخ التعاقد</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="contractRows"></tbody></table></div>
+      <div class="empty" id="contractEmpty" hidden>لا توجد جهات متعاقد معها حتى الآن.</div>
+      <div class="msg" id="contractMsg" role="alert"></div>
+    </div>
     <div class="card">
-      <h2>سجل التقارير وإدارة الحذف الآمن</h2>
-      <div class="tw"><table><thead><tr><th>التقرير</th><th>العميل</th><th>تاريخ الرفع</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="reportRows"></tbody></table></div>
+      <h2>سجل التقارير وإدارة الحذف الآمن</h2><div class="search"><input id="reportSearch" placeholder="بحث باسم التقرير أو ملف PDF أو العميل..."></div>
+      <div class="tw"><table><thead><tr><th>التقرير</th><th>اسم ملف PDF</th><th>العميل</th><th>تاريخ الرفع</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody id="reportRows"></tbody></table></div>
       <div class="msg" id="reportAdminMsg" role="alert"></div>
     </div>
     <div class="card">
-      <h2>العملاء</h2>
+      <h2>العملاء</h2><div class="search"><input id="clientSearch" placeholder="بحث باسم العميل أو رقم الهاتف..."></div>
       <div class="tw"><table>
         <thead><tr><th>الاسم</th><th>رقم الهاتف</th><th>الحالة</th><th>التقارير</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
@@ -141,6 +149,7 @@ async function isAdmin(id){
   const { data, error } = await db.from('hoffen_admins').select('user_id').eq('user_id', id).eq('is_active', true).maybeSingle();
   return !error && !!data;
 }
+async function cleanupApi(body){const r=await fetch('/api/admin-cleanup',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)});return {ok:r.ok,data:await r.json().catch(()=>({}))};}
 async function api(body){
   const r = await fetch('/api/clients', { method:'POST', headers:{ 'content-type':'application/json', authorization:'Bearer ' + token }, body: JSON.stringify(body) });
   return { ok: r.ok, data: await r.json().catch(() => ({})) };
@@ -178,7 +187,7 @@ async function loadRequests(){
   const reply=document.createElement('td'),ta=document.createElement('input');ta.value=r.admin_reply||'';ta.placeholder='اكتب رد الإدارة';reply.appendChild(ta);tr.appendChild(reply);
   const action=document.createElement('td'),b=document.createElement('button');b.textContent='حفظ';
   b.onclick=async()=>{b.disabled=true;const {error}=await db.from('customer_requests').update({status:sel.value,admin_reply:ta.value.trim()||null,handled_by:(await db.auth.getUser()).data.user.id,handled_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',r.id);b.disabled=false;if(error){say('requestAdminMsg','تعذر حفظ التحديث.');return;}say('requestAdminMsg','تم تحديث الطلب.',true);};
-  action.appendChild(b);tr.appendChild(action);body.appendChild(tr);
+  wrap.appendChild(b);const del=document.createElement('button');del.className='ghost danger';del.textContent='حذف';del.onclick=async()=>{if(!confirm('حذف طلب العميل نهائيًا؟'))return;del.disabled=true;const x=await cleanupApi({action:'delete_request',id:r.id});if(!x.ok){del.disabled=false;say('requestAdminMsg',x.data.error||'تعذر الحذف.');return;}say('requestAdminMsg','تم حذف الطلب.',true);await loadRequests();};wrap.appendChild(del);action.appendChild(wrap);tr.appendChild(action);body.appendChild(tr);
  }
 }
 async function loadPartnershipRequests(){
@@ -187,30 +196,56 @@ async function loadPartnershipRequests(){
  if(error){say('partnershipRequestMsg','تعذر تحميل طلبات التعاون.');return;}
  $('partnershipRequestEmpty').hidden=!!data.length;
  for(const r of data){
-  const tr=document.createElement('tr');
+  const tr=document.createElement('tr');tr.dataset.search=[r.organization_name,r.contact_person,r.phone,r.organization_type,r.details,r.status].join(' ').toLowerCase();
   for(const v of [r.organization_name,r.contact_person,r.phone,r.organization_type,r.details||'—',new Date(r.created_at).toLocaleString('ar-EG')]){
    const td=document.createElement('td');td.textContent=v;td.style.whiteSpace='normal';td.style.minWidth='120px';tr.appendChild(td);
   }
   const status=document.createElement('td'),sel=document.createElement('select');
-  for(const [v,t] of [['new','جديد'],['in_progress','قيد المتابعة'],['completed','تم التواصل / مكتمل'],['cancelled','مغلق']]){const o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o);}
+  for(const [v,t] of [['new','جديد'],['in_progress','قيد المتابعة'],['approved','موافق عليه'],['rejected','مرفوض'],['completed','تم التواصل / مكتمل'],['cancelled','مغلق']]){const o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o);}
   sel.value=r.status;status.appendChild(sel);tr.appendChild(status);
-  const reply=document.createElement('td'),ta=document.createElement('input');ta.value=r.admin_reply||'';ta.placeholder='ملاحظات أو رد الإدارة';reply.appendChild(ta);tr.appendChild(reply);
-  const action=document.createElement('td'),b=document.createElement('button');b.textContent='حفظ';
-  b.onclick=async()=>{b.disabled=true;const {data:u}=await db.auth.getUser();const {error}=await db.from('partnership_requests').update({status:sel.value,admin_reply:ta.value.trim()||null,handled_by:u.user.id,handled_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',r.id);b.disabled=false;if(error){say('partnershipRequestMsg','تعذر حفظ التحديث.');return;}say('partnershipRequestMsg','تم تحديث الطلب.',true);};
-  action.appendChild(b);tr.appendChild(action);body.appendChild(tr);
+  const reply=document.createElement('td'),ta=document.createElement('input');ta.value=r.admin_reply||'';ta.placeholder='رد يظهر لصاحب الطلب';reply.appendChild(ta);tr.appendChild(reply);
+  const action=document.createElement('td'),wrap=document.createElement('div');wrap.className='mini-actions';
+  const save=document.createElement('button');save.textContent='حفظ';
+  save.onclick=async()=>{save.disabled=true;const {data:u}=await db.auth.getUser();const next=sel.value;
+    const {error}=await db.from('partnership_requests').update({status:next,admin_reply:ta.value.trim()||null,handled_by:u.user.id,handled_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',r.id);
+    if(error){save.disabled=false;say('partnershipRequestMsg','تعذر حفظ التحديث.');return;}
+    if(next==='approved'){
+      const {error:ce}=await db.from('partnership_contracts').upsert({request_id:r.id,organization_name:r.organization_name,contact_person:r.contact_person,phone:r.phone,organization_type:r.organization_type,details:r.details||'',status:'active',contracted_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:'request_id'});
+      if(ce){save.disabled=false;say('partnershipRequestMsg','تمت الموافقة لكن تعذر إضافة الجهة لقائمة المتعاقدين.');return;}
+    } else if(next==='rejected'){
+      await db.from('partnership_contracts').update({status:'ended',updated_at:new Date().toISOString()}).eq('request_id',r.id);
+    }
+    save.disabled=false;say('partnershipRequestMsg',next==='approved'?'تمت الموافقة وإضافة الجهة لقائمة المتعاقدين.':'تم تحديث طلب التعاون.',true);
+    await Promise.all([loadPartnershipRequests(),loadContracts()]);
+  };
+  const del=document.createElement('button');del.className='ghost danger';del.textContent='حذف';
+  del.onclick=async()=>{if(!confirm('حذف طلب التعاون نهائيًا؟'))return;del.disabled=true;const x=await cleanupApi({action:'delete_partnership',id:r.id});if(!x.ok){del.disabled=false;say('partnershipRequestMsg',x.data.error||'تعذر الحذف.');return;}say('partnershipRequestMsg','تم حذف الطلب.',true);await loadPartnershipRequests();};
+  wrap.append(save,del);action.appendChild(wrap);tr.appendChild(action);body.appendChild(tr);
+ }
+}
+async function loadContracts(){
+ const {data,error}=await db.from('partnership_contracts').select('id,organization_name,contact_person,phone,organization_type,status,contracted_at').order('contracted_at',{ascending:false});
+ const body=$('contractRows');body.innerHTML='';if(error){say('contractMsg','تعذر تحميل قائمة المتعاقدين.');return;}
+ $('contractEmpty').hidden=!!data.length;
+ for(const c of data){const tr=document.createElement('tr');tr.dataset.search=[c.organization_name,c.contact_person,c.phone,c.organization_type,c.status].join(' ').toLowerCase();
+  for(const v of [c.organization_name,c.contact_person,c.phone,c.organization_type,new Date(c.contracted_at).toLocaleDateString('ar-EG')]){const td=document.createElement('td');td.textContent=v;tr.appendChild(td);}
+  const st=document.createElement('td'),sel=document.createElement('select');for(const [v,t] of [['active','نشط'],['paused','موقوف مؤقتًا'],['ended','منتهي']]){const o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o);}sel.value=c.status;st.appendChild(sel);tr.appendChild(st);
+  const act=document.createElement('td'),wrap=document.createElement('div');wrap.className='mini-actions';const save=document.createElement('button');save.textContent='حفظ';save.onclick=async()=>{save.disabled=true;const {error}=await db.from('partnership_contracts').update({status:sel.value,updated_at:new Date().toISOString()}).eq('id',c.id);save.disabled=false;if(error){say('contractMsg','تعذر تحديث حالة التعاقد.');return;}say('contractMsg','تم تحديث حالة التعاقد.',true);};
+  const del=document.createElement('button');del.className='ghost danger';del.textContent='حذف';del.onclick=async()=>{if(!confirm('حذف هذا التعاقد نهائيًا؟'))return;del.disabled=true;const x=await cleanupApi({action:'delete_contract',id:c.id});if(!x.ok){del.disabled=false;say('contractMsg',x.data.error||'تعذر الحذف.');return;}say('contractMsg','تم حذف التعاقد.',true);await loadContracts();};
+  wrap.append(save,del);act.appendChild(wrap);tr.appendChild(act);body.appendChild(tr);
  }
 }
 async function loadReports(){
- const {data,error}=await db.from('reports').select('id,title,file_path,created_at,customer_id,uploaded_by,deleted_at').order('created_at',{ascending:false});
+ const {data,error}=await db.from('reports').select('id,title,file_name,file_path,created_at,customer_id,uploaded_by,deleted_at').order('created_at',{ascending:false});
  const body=$('reportRows');body.innerHTML='';if(error){say('reportAdminMsg','تعذر تحميل سجل التقارير.');return;}
  const ids=[...new Set(data.map(x=>x.customer_id))];const {data:profiles}=ids.length?await db.from('customer_profiles').select('user_id,full_name').in('user_id',ids):{data:[]};const profileMap=Object.fromEntries((profiles||[]).map(p=>[p.user_id,p.full_name]));
- for(const r of data){const tr=document.createElement('tr');
-  for(const v of [r.title,profileMap[r.customer_id]||r.customer_id,new Date(r.created_at).toLocaleDateString('ar-EG'),r.deleted_at?'محذوف للعميل':'ظاهر للعميل']){
+ for(const r of data){const tr=document.createElement('tr');tr.dataset.search=[r.title,r.file_name,r.file_path,profileMap[r.customer_id]||r.customer_id].join(' ').toLowerCase();
+  for(const v of [r.title,r.file_name||String(r.file_path||'').split('/').pop(),profileMap[r.customer_id]||r.customer_id,new Date(r.created_at).toLocaleDateString('ar-EG'),r.deleted_at?'محذوف للعميل':'ظاهر للعميل']){
    const td=document.createElement('td');td.textContent=v;tr.appendChild(td);
   }
-  const td=document.createElement('td'),b=document.createElement('button');b.className='ghost';b.textContent=r.deleted_at?'استعادة':'حذف آمن';
+  const td=document.createElement('td'),wrap=document.createElement('div');wrap.className='mini-actions';const b=document.createElement('button');b.className='ghost';b.textContent=r.deleted_at?'استعادة':'حذف آمن';
   b.onclick=async()=>{if(!confirm(r.deleted_at?'استعادة التقرير للعميل؟':'إخفاء التقرير عن العميل دون حذف الملف؟'))return;b.disabled=true;const {data:u}=await db.auth.getUser();const {error}=await db.from('reports').update({deleted_at:r.deleted_at?null:new Date().toISOString(),deleted_by:r.deleted_at?null:u.user.id}).eq('id',r.id);b.disabled=false;if(error){say('reportAdminMsg','تعذر تحديث التقرير.');return;}say('reportAdminMsg',r.deleted_at?'تمت استعادة التقرير.':'تم إخفاء التقرير بأمان.',true);await loadReports();};
-  td.appendChild(b);tr.appendChild(td);body.appendChild(tr);
+  wrap.appendChild(b);const del=document.createElement('button');del.className='ghost danger';del.textContent='حذف نهائي';del.onclick=async()=>{if(!confirm('حذف التقرير وملف PDF نهائيًا؟'))return;del.disabled=true;const x=await cleanupApi({action:'delete_report',id:r.id});if(!x.ok){del.disabled=false;say('reportAdminMsg',x.data.error||'تعذر الحذف.');return;}say('reportAdminMsg','تم حذف التقرير وملف PDF نهائيًا.',true);await loadReports();};wrap.appendChild(del);td.appendChild(wrap);tr.appendChild(td);body.appendChild(tr);
  }
 }
 async function load(){
@@ -224,7 +259,7 @@ async function load(){
   const count = {}; (rs || []).forEach(r => count[r.customer_id] = (count[r.customer_id] || 0) + 1);
   for (const c of cs){
     const o = document.createElement('option'); o.value = c.user_id; o.textContent = c.full_name + ' - ' + c.phone_e164; $('uc').appendChild(o);
-    const tr = document.createElement('tr');
+    const tr = document.createElement('tr');tr.dataset.search=(c.full_name+' '+c.phone_e164+' '+c.account_status).toLowerCase();
     [[c.full_name,''],[c.phone_e164,'ph'],[c.account_status === 'active' ? 'نشط' : 'موقوف',''],[count[c.user_id] || 0,'']].forEach(([v, cl]) => {
       const td = document.createElement('td'); td.textContent = v; if (cl) td.className = cl; tr.appendChild(td);
     });
@@ -235,7 +270,7 @@ async function load(){
       const r = await api({ action:'reset', user_id:c.user_id });
       r.ok ? (say('m3',''), showPass(c.full_name, r.data.password), scrollTo(0,0)) : say('m3','تعذر تغيير كلمة المرور.');
     };
-    td.appendChild(b); tr.appendChild(td); body.appendChild(tr);
+    const del=document.createElement('button');del.className='ghost danger';del.textContent='حذف';del.onclick=async()=>{if(!confirm('حذف العميل وكل تقاريره وحسابه نهائيًا؟'))return;del.disabled=true;const x=await cleanupApi({action:'delete_customer',user_id:c.user_id});if(!x.ok){del.disabled=false;say('m3',x.data.error||'تعذر حذف العميل.');return;}say('m3','تم حذف العميل وكل بياناته.',true);await load();};const wrap=document.createElement('div');wrap.className='mini-actions';wrap.append(b,del);td.innerHTML='';td.appendChild(wrap);tr.appendChild(td);body.appendChild(tr);
   }
   await Promise.all([loadRequests(),loadReports()]);
 }
@@ -264,6 +299,8 @@ $('galleryForm').addEventListener('submit',async e=>{
  btn.disabled=false;$('galleryFiles').value='';say('galleryMsg',failed?'تم رفع '+done+' صورة، وتعذر رفع '+failed+'.':'تم رفع '+done+' صورة بنجاح.',!failed);await loadGalleryAdmin();
 });
 
+function bindSearch(inputId,bodyId){const i=$(inputId),b=$(bodyId);if(!i||!b)return;i.addEventListener('input',()=>{const q=i.value.trim().toLowerCase();Array.from(b.children).forEach(tr=>tr.style.display=!q||String(tr.dataset.search||tr.textContent).toLowerCase().includes(q)?'':'none');});}
+
 async function enter(session){
   if (!session) return;
   if (!(await isAdmin(session.user.id))){ await db.auth.signOut(); say('msg','هذا الحساب غير معتمد كمدير في HOFFEN.'); return; }
@@ -271,7 +308,9 @@ async function enter(session){
   $('login').style.display = 'none'; $('panel').style.display = 'block'; $('who').textContent = session.user.email;
   await load();
   await loadPartnershipRequests();
+  await loadContracts();
   await loadGalleryAdmin();
+  bindSearch('requestSearch','requestRows');bindSearch('partnershipSearch','partnershipRequestRows');bindSearch('reportSearch','reportRows');bindSearch('clientSearch','rows');bindSearch('contractSearch','contractRows');
   if(session.user.id===PRIMARY_ADMIN_ID){$('teamCard').style.display='block';await loadTeam();}
 }
 
@@ -303,7 +342,7 @@ $('upf').addEventListener('submit', async e => {
   const up = await db.storage.from('reports').upload(path, file, { contentType:'application/pdf' });
   if (up.error){ $('ub').disabled = false; say('m2','تعذر رفع الملف.'); return; }
   const {data:me}=await db.auth.getUser();
-  const ins = await db.from('reports').insert({ customer_id:cid, title:$('ut').value.trim(), file_path:path, uploaded_by:me.user.id });
+  const ins = await db.from('reports').insert({ customer_id:cid, title:$('ut').value.trim(), file_name:file.name, file_path:path, uploaded_by:me.user.id });
   $('ub').disabled = false;
   if (ins.error){ await db.storage.from('reports').remove([path]); say('m2','تعذر حفظ التقرير.'); return; }
   say('m2','تم رفع التقرير. العميل يقدر يشوفه الآن.', true); $('upf').reset(); await load();
