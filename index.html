@@ -127,6 +127,7 @@ document.getElementById('partnershipForm').addEventListener('submit',async e=>{
  }catch(err){toast(ar?'تعذر إرسال الطلب حاليًا. حاول مرة أخرى بعد قليل.':'Could not submit your request. Please try again shortly.');}
  finally{btn.disabled=false;btn.textContent=ar?'إرسال الطلب':'Send request';}
 });
+const $=id=>document.getElementById(id);
 async function checkPartnershipStatus(){
  const ref=$('partnershipRef').value.trim(),phone=$('partnershipPhone').value.trim(),box=$('partnershipStatusResult');
  if(!ref||!phone){box.textContent=lang==='ar'?'اكتب رقم الطلب ورقم الهاتف.':'Enter the reference and phone number.';return;}
