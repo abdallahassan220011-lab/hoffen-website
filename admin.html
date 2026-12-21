@@ -101,7 +101,7 @@ td.ph{direction:ltr}
     <div class="card team-only" id="teamCard"><h2>فريق الإدارة</h2>
 <form id="teamf" class="grid"><div><label for="an">اسم المدير</label><input id="an" required maxlength="120"></div><div><label for="ae">البريد الإلكتروني</label><input class="ltr" id="ae" type="email" required></div><div><button class="full" id="atb" type="submit">إضافة مدير وتوليد كلمة مرور</button></div></form>
 <div class="pass" id="apbox">كلمة المرور الجديدة: <b id="apval"></b><br><small>انسخها وشاركها مع المدير؛ لن تظهر مرة أخرى.</small></div><div class="msg" id="atm" role="alert"></div>
-<div class="tw"><table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="teamrows"></tbody></table></div><div class="empty" id="teamempty" hidden>لا يوجد أعضاء آخرون في فريق الإدارة.</div></div>
+<div class="search"><input id="teamSearch" placeholder="بحث باسم المدير أو البريد الإلكتروني..."></div><div class="tw"><table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="teamrows"></tbody></table></div><div class="empty" id="teamempty" hidden>لا يوجد أعضاء آخرون في فريق الإدارة.</div></div>
 
     <div class="card">
       <h2>طلبات العملاء</h2><div class="search"><input id="requestSearch" placeholder="بحث في طلبات العملاء بالاسم أو الهاتف أو الطلب..."></div>
@@ -160,7 +160,7 @@ function showAdminPass(pass){$('apval').textContent=pass;$('apbox').style.displa
 async function loadTeam(){
  const r=await teamApi({action:'list'});if(!r.ok){say('atm',r.data.error||'تعذر تحميل فريق الإدارة.');return;}
  const body=$('teamrows');body.innerHTML='';const others=(r.data.admins||[]).filter(a=>a.user_id!==PRIMARY_ADMIN_ID);$('teamempty').hidden=!!others.length;
- for(const a of others){const tr=document.createElement('tr');const name=a.name||'—';
+ for(const a of others){const tr=document.createElement('tr');tr.dataset.search=[a.name,a.email,a.is_active?'نشط':'موقوف'].join(' ').toLowerCase();const name=a.name||'—';
  for(const v of [name,a.email,a.is_active?'نشط':'موقوف']){const td=document.createElement('td');td.textContent=v;if(v==='نشط')td.className='status-on';if(v==='موقوف')td.className='status-off';tr.appendChild(td);}
  const td=document.createElement('td'),wrap=document.createElement('div');wrap.className='team-actions';
  const toggle=document.createElement('button');toggle.className='ghost';toggle.textContent=a.is_active?'إيقاف':'تفعيل';toggle.onclick=async()=>{if(!confirm((a.is_active?'إيقاف':'تفعيل')+' المدير '+a.email+'؟'))return;const x=await teamApi({action:'toggle',user_id:a.user_id,is_active:!a.is_active});if(!x.ok){say('atm',x.data.error||'تعذر تحديث الحالة.');return;}await loadTeam();};
@@ -310,7 +310,7 @@ async function enter(session){
   await loadPartnershipRequests();
   await loadContracts();
   await loadGalleryAdmin();
-  bindSearch('requestSearch','requestRows');bindSearch('partnershipSearch','partnershipRequestRows');bindSearch('reportSearch','reportRows');bindSearch('clientSearch','rows');bindSearch('contractSearch','contractRows');
+  bindSearch('requestSearch','requestRows');bindSearch('partnershipSearch','partnershipRequestRows');bindSearch('reportSearch','reportRows');bindSearch('clientSearch','rows');bindSearch('contractSearch','contractRows');bindSearch('teamSearch','teamrows');
   if(session.user.id===PRIMARY_ADMIN_ID){$('teamCard').style.display='block';await loadTeam();}
 }
 
